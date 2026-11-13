@@ -1,7 +1,7 @@
 from pathlib import Path
 import re
 
-schema = Path("./db_reference.dbml").read_text()
+schema = Path(__file__).with_name("db_reference.dbml").read_text()
 
 schema_dict = {}
 
