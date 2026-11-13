@@ -13,5 +13,7 @@ def schema_understanding(state: State) -> dict:
         f"database schema \n {state['schema']} \n\n"
         f"user query {state['user_input']}"
     )
-    structured_llm.invoke(prompt)
-    pass
+    result = structured_llm.invoke(prompt)
+
+    return {"schema_understanding": result}
+
