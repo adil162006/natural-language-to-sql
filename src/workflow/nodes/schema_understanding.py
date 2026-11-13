@@ -1,7 +1,7 @@
-from nltosql.llm.schema_understanding import schema_understanding_llm
-from nltosql.prompts.schema_understanding import SCHEMA_UNDERSTANDING_SYSTEM_PROMPT
-from nltosql.schemas.schema_understanding import SchemaUnderstanding
-from nltosql.workflow.state import State
+from llm.schema_understanding import schema_understanding_llm
+from prompts.schema_understanding import SCHEMA_UNDERSTANDING_SYSTEM_PROMPT
+from schemas.schema_understanding import SchemaUnderstanding
+from workflow.state import State
 
 
 def schema_understanding(state: State) -> dict:

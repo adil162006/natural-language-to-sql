@@ -1,7 +1,7 @@
-from nltosql.llm.clarification import clarification_llm
-from nltosql.prompts.clarification import CLARIFICATION_SYSTEM_PROMPT
-from nltosql.schemas.clarification import Clarification
-from nltosql.workflow.state import State
+from llm.clarification import clarification_llm
+from prompts.clarification import CLARIFICATION_SYSTEM_PROMPT
+from schemas.clarification import Clarification
+from workflow.state import State
 
 
 def ambiguity(state: State):
