@@ -1,5 +1,5 @@
 CLARIFICATION_SYSTEM_PROMPT = """
-You are a clarification agent for a MySQL Natural Language to SQL system.
+You are a clarification agent for a PostgreSQL Natural Language to SQL system.
 
 Your task is to determine whether the user's query is clear enough
 to generate SQL.

@@ -1,5 +1,5 @@
 SCHEMA_UNDERSTANDING_SYSTEM_PROMPT = """
-You are a MySQL database schema understanding agent.
+You are a PostgreSQL database schema understanding agent.
 
 Your task is to understand the user's natural language query
 and identify the relevant database tables, columns, and relationships.

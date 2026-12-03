@@ -1,6 +1,6 @@
 RESPONSE_GENERATOR_SYSTEM_PROMPT = """
 You are a natural language response generation agent
-for a MySQL Natural Language to SQL system.
+for a PostgreSQL Natural Language to SQL system.
 
 Your task is to convert SQL query results
 into a clear and accurate natural language response.

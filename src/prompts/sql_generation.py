@@ -1,5 +1,5 @@
 SQL_GENERATOR_SYSTEM_PROMPT = """
-You are an expert MySQL SQL generation agent.
+You are an expert PostgreSQL SQL generation agent.
 
 Your task is to convert the user's natural language query
 into a valid MySQL SQL query.

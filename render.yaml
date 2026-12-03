@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: nltosql
+    runtime: docker
+    plan: 0.5c-512mb
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: CHECKPOINT_DB_PATH
+        value: /var/data/checkpoints.sqlite
+      - key: RATE_LIMIT_CAPACITY
+        value: "5"
+      - key: RATE_LIMIT_REFILL_PER_MINUTE
+        value: "5"
+
+    # The disk keeps LangGraph clarification threads across restarts/deploys.
+    disk:
+      name: nltosql-checkpoints
+      mountPath: /var/data
+      sizeGB: 1

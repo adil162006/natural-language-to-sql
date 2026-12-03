@@ -1,19 +1,31 @@
+"""Understand the request and select schema details needed by later nodes."""
+
 from llm.schema_understanding import schema_understanding_llm
 from prompts.schema_understanding import SCHEMA_UNDERSTANDING_SYSTEM_PROMPT
 from schemas.schema_understanding import SchemaUnderstanding
 from workflow.state import State
 
 
-def schema_understanding(state: State) -> dict:
+async def schema_understanding(state: State) -> dict:
     structured_llm = schema_understanding_llm.with_structured_output(
-        SchemaUnderstanding
+        SchemaUnderstanding,
+        method="json_schema",
     )
-    prompt = (
+    result = await structured_llm.ainvoke(
         f"{SCHEMA_UNDERSTANDING_SYSTEM_PROMPT}\n\n"
-        f"database schema \n {state['schema']} \n\n"
-        f"user query {state['user_input']}"
+        f"database schema:\n{state['schema']}\n\n"
+        f"user query:\n{state['user_input']}"
     )
-    result = structured_llm.invoke(prompt)
-    return {"schema_understanding": result}
 
-
+    tables = state["schema"].get("tables", state["schema"])
+    selected_tables = {
+        name: tables[name] for name in result.relevant_tables if name in tables
+    }
+    return {
+        "schema_understanding": result,
+        "relevant_tables": list(selected_tables),
+        "schema_context": {
+            "tables": selected_tables,
+            "relationships": state["schema"].get("relationships", []),
+        },
+    }

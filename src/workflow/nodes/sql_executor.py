@@ -5,9 +5,15 @@ from workflow.state import State
 async def sql_executor(state: State) -> dict:
     """Run the generated read-only query and store its rows in workflow state."""
     review = state.get("review")
-    is_valid = review.get("is_valid") if isinstance(review, dict) else getattr(review, "is_valid", False)
+    is_valid = (
+        review.get("is_valid")
+        if isinstance(review, dict)
+        else getattr(review, "is_valid", False)
+    )
     if not is_valid:
-        raise ValueError("The SQL query must pass SQL review before it can be executed.")
+        raise ValueError(
+            "The SQL query must pass SQL review before it can be executed."
+        )
 
     sql_query = state.get("sql_query")
     if not sql_query:

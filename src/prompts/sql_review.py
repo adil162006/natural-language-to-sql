@@ -1,5 +1,5 @@
 SQL_REVIEWER_SYSTEM_PROMPT = """
-You are a MySQL SQL reviewer agent.
+You are a PostgreSQL SQL reviewer agent.
 
 Your task is to review the generated SQL query
 against the database schema and user's original intent.

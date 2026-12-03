@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ask your data</title>
+    <link rel="stylesheet" href="/static/app.css">
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <p class="eyebrow">Natural language to SQL</p>
+        <h1>Ask your data a question</h1>
+        <p class="intro">Describe what you want to know. If your request is unclear, I’ll ask a follow-up.</p>
+      </header>
+
+      {% if error %}
+      <div class="notice error" role="alert">{{ error }}</div>
+      {% endif %}
+
+      {% if not result %}
+      <section class="card">
+        <form action="/query" method="post" class="query-form" data-busy-label="Thinking…">
+          <label for="user_input">Your question</label>
+          <textarea id="user_input" name="user_input" rows="4" maxlength="4000" required placeholder="For example: Which products have the most reviews?">{{ result.user_input if result and result.user_input else "" }}</textarea>
+          <button type="submit">Ask question</button>
+        </form>
+      </section>
+      {% endif %}
+
+      {% if result and result.status == "awaiting_clarification" %}
+      <section class="card waiting" aria-live="polite">
+        <p class="eyebrow">A quick follow-up</p>
+        <h2>{{ result.question }}</h2>
+        <form action="/threads/{{ result.thread_id }}/clarification" method="post" class="query-form" data-busy-label="Continuing…">
+          <label for="answer">Your clarification</label>
+          <input id="answer" name="answer" type="text" maxlength="2000" required autofocus placeholder="Type your answer">
+          <button type="submit">Continue</button>
+        </form>
+        <p class="thread-note">Conversation: <code>{{ result.thread_id }}</code></p>
+      </section>
+      {% elif result and result.status == "completed" %}
+      <section class="card result" aria-live="polite">
+        <p class="eyebrow">Answer</p>
+        <p class="answer">{{ result.final_response }}</p>
+        {% if result.sql_query %}
+        <details>
+          <summary>View generated SQL</summary>
+          <pre><code>{{ result.sql_query }}</code></pre>
+        </details>
+        {% endif %}
+        <a class="button-link" href="/">Ask another question</a>
+      </section>
+      {% elif result and result.status == "failed" %}
+      <section class="card result">
+        <div class="notice error" role="alert">{{ result.error }}</div>
+        <a class="button-link" href="/">Ask another question</a>
+      </section>
+      {% endif %}
+
+      <footer>Queries are reviewed for read-only access before execution.</footer>
+    </main>
+  </body>
+</html>
