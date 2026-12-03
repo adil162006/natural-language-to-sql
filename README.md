@@ -2,6 +2,8 @@
 
 A FastAPI application that turns a question into a read-only SQL query, checks the query, executes it, and returns a natural-language answer. The UI is server-rendered with Jinja2 templates and can ask a follow-up question when the request is ambiguous.
 
+Live app: <http://natural-language-to-sql-exc5.onrender.com/>
+
 ## Requirements
 
 - Python 3.14 or newer
