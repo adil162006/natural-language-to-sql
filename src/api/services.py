@@ -56,15 +56,49 @@ def _response_from_state(
 
 async def start_query(graph, user_input: str) -> WorkflowResponse:
     thread_id = str(uuid4())
-    initial_state = {
+    initial_state = _initial_state(user_input)
+    result = await graph.ainvoke(initial_state, config=thread_config(thread_id))
+    return _response_from_state(thread_id, result, result.get("__interrupt__", ()))
+
+
+def _initial_state(user_input: str) -> dict:
+    return {
         "user_input": user_input.strip(),
         "schema": SCHEMA,
         "messages": [HumanMessage(content=user_input.strip())],
         "clarification_count": 0,
         "review_attempts": 0,
     }
-    result = await graph.ainvoke(initial_state, config=thread_config(thread_id))
-    return _response_from_state(thread_id, result, result.get("__interrupt__", ()))
+
+
+async def stream_query(graph, user_input: str):
+    """Yield node updates while a new workflow is running, then its response."""
+    thread_id = str(uuid4())
+    config = thread_config(thread_id)
+    nodes = {"schema_understanding", "ambiguity", "ask_for_clarification", "sql_generator", "sql_reviewer", "sql_executor", "response_generator", "review_failure"}
+    async for event in graph.astream_events(_initial_state(user_input), config=config, version="v2"):
+        if event.get("event") == "on_chain_start" and event.get("name") in nodes:
+            yield {"type": "node", "node": event["name"], "thread_id": thread_id}
+    snapshot = await graph.aget_state(config)
+    interrupts = tuple(interrupt for task in snapshot.tasks for interrupt in task.interrupts)
+    yield {"type": "result", "result": _response_from_state(thread_id, snapshot.values, interrupts).model_dump()}
+
+
+async def stream_clarification(graph, thread_id: str, answer: str):
+    """Yield node updates while a paused workflow resumes."""
+    config = thread_config(thread_id)
+    snapshot = await graph.aget_state(config)
+    if not snapshot.values:
+        raise LookupError("Conversation thread was not found.")
+    if not any(task.interrupts for task in snapshot.tasks):
+        raise RuntimeError("This conversation is not waiting for clarification.")
+    nodes = {"schema_understanding", "ambiguity", "ask_for_clarification", "sql_generator", "sql_reviewer", "sql_executor", "response_generator", "review_failure"}
+    async for event in graph.astream_events(Command(resume={"answer": answer.strip()}), config=config, version="v2"):
+        if event.get("event") == "on_chain_start" and event.get("name") in nodes:
+            yield {"type": "node", "node": event["name"], "thread_id": thread_id}
+    snapshot = await graph.aget_state(config)
+    interrupts = tuple(interrupt for task in snapshot.tasks for interrupt in task.interrupts)
+    yield {"type": "result", "result": _response_from_state(thread_id, snapshot.values, interrupts).model_dump()}
 
 
 async def resume_clarification(graph, thread_id: str, answer: str) -> WorkflowResponse:

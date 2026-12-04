@@ -32,6 +32,33 @@ h2 { margin: 0 0 22px; font-size: 1.35rem; line-height: 1.4; }
 .notice { margin: 18px 0; padding: 14px 16px; border-radius: 10px; }
 .error { border: 1px solid #f3c5c5; color: #8c2525; background: #fff1f1; }
 .thread-note { margin: 18px 0 0; color: #68758a; font-size: .8rem; overflow-wrap: anywhere; }
+.workflow-card { margin-top: 22px; }
+.workflow-card[hidden] { display: none; }
+.workflow-graph { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin: 20px 0; }
+.workflow-node { border: 1px solid #d9dfeb; border-radius: 999px; padding: 9px 13px; color: #657087; background: #f7f8fb; font-size: .85rem; }
+.workflow-node.is-done { border-color: #a8ddc3; color: #176b46; background: #effaf4; }
+.workflow-node.is-active { border-color: #5368d8; color: #263da7; background: #edf0ff; box-shadow: 0 0 0 3px rgb(83 104 216 / 14%); }
+.workflow-arrow { color: #9aa4b6; }
+.stream-summary { border-top: 1px solid #e5eaf1; padding-top: 14px; }
+.stream-error { color: #8c2525; }
+.schema-browser { margin-bottom: 18px; }
+.schema-browser > summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; color: #172033; font-size: 1.05rem; }
+.schema-browser > summary span { color: #172033; }
+.schema-browser > summary small { color: #778296; font-size: .78rem; font-weight: 500; }
+.schema-hint { margin: 14px 0; color: #596579; line-height: 1.5; }
+.schema-table-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.schema-table { align-self: start; overflow: hidden; border: 1px solid #e0e6ef; border-radius: 11px; background: #fbfcfe; }
+.schema-table > summary { display: grid; gap: 3px; padding: 12px; }
+.schema-table > summary .table-name { color: #263da7; font-weight: 750; }
+.table-description { color: #68758a; font-size: .78rem; }
+.column-list { border-top: 1px solid #e5eaf1; }
+.column-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; padding: 7px 11px; font-size: .8rem; }
+.column-row + .column-row { border-top: 1px solid #eef1f6; }
+.column-row code { color: #26334d; }
+.column-row span, .column-row small { color: #778296; }
+.column-row small { grid-column: 1 / -1; font-size: .7rem; }
+.relationship-list { margin-top: 14px; font-size: .85rem; }
+.relationship-list ul { margin-bottom: 0; padding-left: 22px; line-height: 1.8; }
 details { margin-top: 22px; border-top: 1px solid #e5eaf1; padding-top: 16px; }
 summary { cursor: pointer; color: #4357c7; font-weight: 650; }
 pre { overflow-x: auto; padding: 16px; border-radius: 10px; background: #f4f6fa; font-size: .85rem; }

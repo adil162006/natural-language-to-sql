@@ -20,8 +20,25 @@
       {% endif %}
 
       {% if not result %}
+      <details class="card schema-browser" open>
+        <summary><span>Explore your data</span><small>{{ schema_catalog.tables|length }} tables · click a table to see its columns</small></summary>
+        <p class="schema-hint">Use these tables and fields to shape your question. For example, ask for sales by product category or average ratings by product.</p>
+        <div class="schema-table-list">
+          {% for table in schema_catalog.tables %}
+          <details class="schema-table">
+            <summary><span class="table-name">{{ table.name }}</span><span class="table-description">{{ table.description }}</span></summary>
+            <div class="column-list">
+              {% for column in table.columns %}
+              <div class="column-row"><code>{{ column.name }}</code><span>{{ column.type }}</span>{% if column.constraints %}<small>{{ column.constraints }}</small>{% endif %}</div>
+              {% endfor %}
+            </div>
+          </details>
+          {% endfor %}
+        </div>
+        <details class="relationship-list"><summary>Table relationships</summary><ul>{% for relationship in schema_catalog.relationships %}<li><code>{{ relationship }}</code></li>{% endfor %}</ul></details>
+      </details>
       <section class="card">
-        <form action="/query" method="post" class="query-form" data-busy-label="Thinking…">
+        <form action="/query" method="post" class="query-form" data-busy-label="Thinking…" data-stream="query">
           <label for="user_input">Your question</label>
           <textarea id="user_input" name="user_input" rows="4" maxlength="4000" required placeholder="For example: Which products have the most reviews?">{{ result.user_input if result and result.user_input else "" }}</textarea>
           <button type="submit">Ask question</button>
@@ -33,7 +50,7 @@
       <section class="card waiting" aria-live="polite">
         <p class="eyebrow">A quick follow-up</p>
         <h2>{{ result.question }}</h2>
-        <form action="/threads/{{ result.thread_id }}/clarification" method="post" class="query-form" data-busy-label="Continuing…">
+        <form action="/threads/{{ result.thread_id }}/clarification" method="post" class="query-form" data-busy-label="Continuing…" data-stream="clarification" data-thread-id="{{ result.thread_id }}">
           <label for="answer">Your clarification</label>
           <input id="answer" name="answer" type="text" maxlength="2000" required autofocus placeholder="Type your answer">
           <button type="submit">Continue</button>
@@ -58,6 +75,13 @@
         <a class="button-link" href="/">Ask another question</a>
       </section>
       {% endif %}
+
+      <section class="card workflow-card" id="workflow-panel" aria-live="polite" hidden>
+        <p class="eyebrow">Workflow progress</p>
+        <h2 id="workflow-status">Starting…</h2>
+        <div class="workflow-graph" id="workflow-graph" role="list" aria-label="Workflow states"></div>
+        <div id="stream-result"></div>
+      </section>
 
       <footer>Queries are reviewed for read-only access before execution.</footer>
     </main>

@@ -1,14 +1,16 @@
 """HTML and JSON routes backed by the same LangGraph service functions."""
 
 from pathlib import Path
+import json
 
 from fastapi import APIRouter, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 
 from api.models import ClarificationRequest, QueryRequest, WorkflowResponse
 from api.rate_limit import RateLimitDecision, TokenBucketLimiter
-from api.services import get_thread_status, resume_clarification, start_query
+from api.services import get_thread_status, resume_clarification, start_query, stream_clarification, stream_query
+from database.schema_parser import load_schema_catalog
 
 PROJECT_ROOT = next(
     (
@@ -24,6 +26,14 @@ PROJECT_ROOT = next(
 )
 templates = Jinja2Templates(directory=str(PROJECT_ROOT / "templates"))
 router = APIRouter()
+SCHEMA_CATALOG = load_schema_catalog()
+
+
+def _event_stream(events):
+    async def encoded():
+        async for event in events:
+            yield f"data: {json.dumps(event)}\n\n"
+    return StreamingResponse(encoded(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 def _page(
@@ -83,7 +93,7 @@ async def home(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="index.html",
-        context={"result": None},
+        context={"result": None, "schema_catalog": SCHEMA_CATALOG},
     )
 
 
@@ -164,6 +174,35 @@ async def create_query(request: Request, payload: QueryRequest):
     if not decision.allowed:
         return _rate_limited_response(request, decision)
     return await start_query(request.app.state.graph, payload.user_input)
+
+
+@router.post("/api/queries/stream", tags=["workflow"])
+async def create_query_stream(request: Request, payload: QueryRequest):
+    decision = _check_rate_limit(request)
+    if not decision.allowed:
+        return _rate_limited_response(request, decision)
+    return _event_stream(stream_query(request.app.state.graph, payload.user_input))
+
+
+@router.post("/api/threads/{thread_id}/clarification/stream", tags=["workflow"])
+async def answer_clarification_stream(request: Request, thread_id: str, payload: ClarificationRequest):
+    decision = _check_rate_limit(request)
+    if not decision.allowed:
+        return _rate_limited_response(request, decision)
+    try:
+        events = stream_clarification(request.app.state.graph, thread_id, payload.answer)
+        # Validate thread state before committing the streaming response.
+        config = {"configurable": {"thread_id": thread_id}}
+        snapshot = await request.app.state.graph.aget_state(config)
+        if not snapshot.values:
+            raise LookupError("Conversation thread was not found.")
+        if not any(task.interrupts for task in snapshot.tasks):
+            raise RuntimeError("This conversation is not waiting for clarification.")
+        return _event_stream(events)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except RuntimeError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
 
 
 @router.post(

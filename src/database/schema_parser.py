@@ -7,6 +7,31 @@ DEFAULT_SCHEMA_PATH = Path(__file__).with_name("db_reference.dbml")
 _TABLE_PATTERN = re.compile(r"Table\s+(\w+)\s*\{(.*?)\}", re.DOTALL)
 _COLUMN_PATTERN = re.compile(r"(\w+)\s+([\w(),]+)(?:\s+\[(.*?)\])?")
 _RELATIONSHIP_PATTERN = re.compile(r"Ref:\s*(.+)")
+_TABLE_DESCRIPTION_PATTERN = re.compile(r"Table\s+(\w+)\s*\{(.*?)\}", re.DOTALL)
+
+
+def load_schema_catalog(path: Path = DEFAULT_SCHEMA_PATH) -> dict:
+    """Return display-friendly table metadata from the bundled DBML schema."""
+    schema = load_schema(path)
+    dbml = path.read_text(encoding="utf-8")
+    descriptions = {}
+    for table_name, body in _TABLE_DESCRIPTION_PATTERN.findall(dbml):
+        note = re.search(r'Note:\s*"(.*?)"', body)
+        descriptions[table_name] = note.group(1) if note else ""
+    return {
+        "tables": [
+            {
+                "name": table_name,
+                "description": descriptions.get(table_name, ""),
+                "columns": [
+                    {"name": name, **details}
+                    for name, details in columns.items()
+                ],
+            }
+            for table_name, columns in schema["tables"].items()
+        ],
+        "relationships": schema["relationships"],
+    }
 
 
 def load_schema(path: Path = DEFAULT_SCHEMA_PATH) -> dict:
